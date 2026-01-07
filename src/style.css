@@ -1,0 +1,266 @@
+:root {
+  --bg-color: #ffffff;
+  --text-color: #333333;
+  --toolbar-bg: #f5f5f5;
+  --border-color: #e0e0e0;
+  --canvas-bg: #ffffff;
+  --control-bg: #ffffff;
+  --cell-0: #ffffff;
+  --cell-1: #000000;
+}
+
+body.theme-dark {
+  --bg-color: #1a1a1a;
+  --text-color: #f0f0f0;
+  --toolbar-bg: #2a2a2a;
+  --border-color: #404040;
+  --canvas-bg: #1a1a1a;
+  --control-bg: #333333;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  overflow: hidden;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* Header with two rows */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--toolbar-bg);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.25rem 0.5rem;
+  gap: 0.25rem;
+}
+
+/* Title Row: Centered title, theme toggle on right */
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0.25rem 0;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0;
+  text-align: center;
+}
+
+#themeToggle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Controls Row: Spread inputs across width */
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: stretch;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.controls-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Make inputs flex to fill available space */
+.controls-row input[type="number"],
+.controls-row input[type="text"],
+.controls-row select {
+  flex: 1 1 auto;
+  min-width: 40px;
+  max-width: 80px;
+}
+
+#initialSettings {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+
+#initialSettings input {
+  flex: 1 1 auto;
+  min-width: 50px;
+  max-width: 100px;
+}
+
+input,
+select,
+button {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background-color: var(--control-bg);
+  color: var(--text-color);
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+button:hover {
+  filter: brightness(0.9);
+}
+
+.primary-btn {
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+}
+
+.secondary-btn {
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+}
+
+/* Viewport fills remaining space */
+.viewport {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background-color: var(--canvas-bg);
+  position: relative;
+  padding: 10px;
+}
+
+#canvas-container {
+  position: relative;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+#drawingLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: crosshair;
+  z-index: 20;
+  /* Drawing layer on top for right-click drawing */
+}
+
+/* Drawing elements */
+.annotation-circle {
+  fill: none;
+  stroke-width: 2px;
+}
+
+.annotation-line {
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+
+/* Textbox Layer */
+#textboxLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 30;
+  /* Visually on top, but drawing layer handles events */
+}
+
+/* Textbox Styles */
+.textbox {
+  position: absolute;
+  min-width: 60px;
+  min-height: 24px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: move;
+  pointer-events: auto;
+  font-size: 16px;
+  color: var(--text-color);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.textbox.active {
+  border-color: #3b82f6;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+body.theme-dark .textbox.active {
+  background: rgba(40, 40, 40, 0.9);
+}
+
+.textbox-content {
+  outline: none;
+  min-width: 50px;
+  min-height: 18px;
+  cursor: text;
+  color: #000000;
+  /* Always black text */
+}
+
+.textbox-content:empty::before {
+  content: 'Type here...';
+  color: #999;
+  font-style: italic;
+}
+
+.textbox-delete {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ef4444;
+  color: white;
+  font-size: 14px;
+  line-height: 16px;
+  cursor: pointer;
+  display: none;
+}
+
+.textbox.active .textbox-delete {
+  display: block;
+}
+
+.textbox-delete:hover {
+  background: #dc2626;
+}

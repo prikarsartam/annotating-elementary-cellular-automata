@@ -1,0 +1,174 @@
+export class DrawingLayer {
+    constructor(svgElement, getCellSize) {
+        this.svg = svgElement;
+        this.getCellSize = getCellSize; // Function to get current cell size
+        this.isDrawing = false;
+        this.currentTool = null; // 'g', 'r', 'b', 'v'
+        this.startCell = null;
+        this.tempShape = null; // Visual feedback while dragging
+
+        // Mapping keys to colors
+        this.colorMap = {
+            'g': '#00ff00', // Green
+            'r': '#ff0000', // Red
+            'b': '#0000ff', // Blue
+            'v': '#ee82ee'  // Violet (using standard web violet)
+        };
+
+        this.annotations = []; // Store data for persistence/export: {type: 'circle'|'line', x1, y1, x2, y2, color}
+
+        this.setupEvents();
+    }
+
+    setupEvents() {
+        // Prevent context menu on right click
+        this.svg.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        this.svg.addEventListener('mousedown', (e) => this.handleMouseDown(e));
+        window.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+        window.addEventListener('mouseup', (e) => this.handleMouseUp(e));
+    }
+
+    getActiveKey(e) {
+        // Check if specific keys are pressed. 
+        // NOTE: keydown events are on window usually. 
+        // Here we can check KeyboardEvent.key state if held, but JS events don't poll keys easily.
+        // Lichess style: you hold the key AND click.
+        // So we check the event modifiers or global state.
+        // But e.key is only for key events. 
+        // We need to track key state globally.
+        return window.currentheldKey; // We'll set this up in main.js
+    }
+
+    getCoords(e) {
+        const rect = this.svg.getBoundingClientRect();
+        const cellSize = this.getCellSize();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        return {
+            x,
+            y,
+            col: Math.floor(x / cellSize),
+            row: Math.floor(y / cellSize)
+        };
+    }
+
+    handleMouseDown(e) {
+        if (e.button !== 2) return; // Only right click
+
+        const key = this.getActiveKey();
+        if (!key || !['g', 'r', 'b', 'v'].includes(key)) return;
+
+        this.isDrawing = true;
+        this.currentTool = key;
+        this.startCell = this.getCoords(e);
+
+        // Create temp shape
+        // If just a click, it's a circle. 
+        // If drag start, we assume line? Lichess logic: a click is a circle, a drag is an arrow/line.
+        // We'll create a temp line for feedback first.
+    }
+
+    handleMouseMove(e) {
+        if (!this.isDrawing) return;
+
+        const current = this.getCoords(e);
+        // Visual feedback logic here
+        // For now, minimal implementation: we'll just wait for MouseUp to commit? 
+        // No, user wants Lichess style, so we need visual drag.
+
+        if (!this.tempShape) {
+            this.tempShape = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            this.tempShape.setAttribute("stroke", this.colorMap[this.currentTool]);
+            this.tempShape.setAttribute("class", "annotation-line");
+            this.tempShape.setAttribute("opacity", "0.7");
+            this.svg.appendChild(this.tempShape);
+        }
+
+        const cellSize = this.getCellSize();
+
+        // Center of cells
+        const x1 = (this.startCell.col * cellSize) + cellSize / 2;
+        const y1 = (this.startCell.row * cellSize) + cellSize / 2;
+        const x2 = (current.col * cellSize) + cellSize / 2;
+        const y2 = (current.row * cellSize) + cellSize / 2;
+
+        this.tempShape.setAttribute("x1", x1);
+        this.tempShape.setAttribute("y1", y1);
+        this.tempShape.setAttribute("x2", x2);
+        this.tempShape.setAttribute("y2", y2);
+    }
+
+    handleMouseUp(e) {
+        if (!this.isDrawing) return;
+        if (e.button !== 2) return; // Ensure it was the right click released
+
+        const endCell = this.getCoords(e);
+        const cellSize = this.getCellSize();
+
+        // If start == end, it's a circle
+        if (this.startCell.col === endCell.col && this.startCell.row === endCell.row) {
+            this.addCircle(this.startCell.col, this.startCell.row, this.colorMap[this.currentTool]);
+        } else {
+            // It's a line
+            this.addLine(this.startCell.col, this.startCell.row, endCell.col, endCell.row, this.colorMap[this.currentTool]);
+        }
+
+        // Cleanup
+        if (this.tempShape) {
+            this.tempShape.remove();
+            this.tempShape = null;
+        }
+        this.isDrawing = false;
+        this.currentTool = null;
+        this.startCell = null;
+    }
+
+    addCircle(col, row, color) {
+        const cellSize = this.getCellSize();
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        const cx = (col * cellSize) + cellSize / 2;
+        const cy = (row * cellSize) + cellSize / 2;
+        const r = cellSize / 2; // Full cell width? or Lichess style just inside? Lichess is outline.
+        // Lichess: "green circle on that cell". Usually an outline or semi-transparent fill. 
+        // We'll do thick outline inside.
+
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+        circle.setAttribute("r", r * 0.9);
+        circle.setAttribute("stroke", color);
+        circle.setAttribute("fill", "none"); // Or valid transparent color
+        circle.setAttribute("stroke-width", Math.max(2, cellSize / 5));
+        circle.setAttribute("opacity", "0.8");
+
+        this.svg.appendChild(circle);
+        this.annotations.push({ type: 'circle', col, row, color });
+    }
+
+    addLine(c1, r1, c2, r2, color) {
+        const cellSize = this.getCellSize();
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+
+        const x1 = (c1 * cellSize) + cellSize / 2;
+        const y1 = (r1 * cellSize) + cellSize / 2;
+        const x2 = (c2 * cellSize) + cellSize / 2;
+        const y2 = (r2 * cellSize) + cellSize / 2;
+
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("stroke", color);
+        line.setAttribute("stroke-width", Math.max(3, cellSize / 4));
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("opacity", "0.8");
+
+        this.svg.appendChild(line);
+        this.annotations.push({ type: 'line', c1, r1, c2, r2, color });
+    }
+
+    clear() {
+        this.svg.innerHTML = '';
+        this.annotations = [];
+    }
+}
