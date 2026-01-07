@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Annotating Elementary Cellular Automata : PS</title>
+  <!-- KaTeX CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script type="module" crossorigin src="/assets/index-4uF0r7vI.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DSpPYH_0.css">
+</head>
+
+<body class="theme-light">
+  <div id="app">
+    <header class="toolbar">
+      <!-- Title Row -->
+      <div class="title-row">
+        <h2 class="logo">Annotating Elementary Cellular Automata : PS</h2>
+        <button id="themeToggle" class="icon-btn" aria-label="Toggle Theme">
+          <span class="theme-icon">🌓</span>
+        </button>
+      </div>
+      <!-- Controls Row -->
+      <div class="controls-row">
+        <label>
+          Rule:
+          <input type="number" id="ruleInput" min="0" max="255" value="30" />
+        </label>
+        <label>
+          Steps:
+          <input type="number" id="stepsInput" min="1" value="20" />
+        </label>
+        <label>
+          Initial:
+          <select id="initialInput">
+            <option value="deterministic">Deterministic</option>
+            <option value="random">Random</option>
+          </select>
+        </label>
+        <div id="initialSettings"></div>
+        <button id="runBtn" class="primary-btn">Generate</button>
+        <button id="exportBtn" class="secondary-btn">Export</button>
+        <button id="textMathBtn" class="secondary-btn">Text+Math</button>
+      </div>
+    </header>
+
+    <main class="viewport">
+      <div id="canvas-container">
+        <canvas id="caCanvas"></canvas>
+        <div id="textboxLayer"></div>
+        <svg id="drawingLayer"></svg>
+      </div>
+    </main>
+  </div>
+  <!-- KaTeX JS -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+</body>
+
+</html>
